@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. This project adheres
 to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Security headers everywhere** (#33): every response now carries a strict
+  Content-Security-Policy, `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`/`frame-ancestors 'none'`, `Referrer-Policy` and
+  `Permissions-Policy`, set by the app itself so any reverse proxy inherits
+  them; HSTS is sent automatically once requests arrive over HTTPS. The
+  shipped nginx configs gain a ready-to-uncomment TLS block.
+
 ## v1.4.0
 
 - **Python 3.11 is now the minimum** for source installs (the Docker image,

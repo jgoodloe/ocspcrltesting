@@ -20,6 +20,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 
 from . import APP_NAME, __version__
 from .api import build_api_router
@@ -132,6 +133,59 @@ class _ImmutableStatic(StaticFiles):
         return response
 
 
+
+# --- Security headers (issue #33) -------------------------------------------
+# Applied to every response (API, SPA shell, static assets, errors) by a pure
+# ASGI wrapper, so SSE/WebSocket streaming responses pass through untouched
+# (BaseHTTPMiddleware would re-buffer them). CSP notes:
+#   * script-src 'self' is strict: the Vite build emits no inline scripts.
+#   * style-src needs 'unsafe-inline' because React sets style attributes.
+#   * 'self' covers same-origin ws/wss for the live run stream (CSP3).
+# HSTS is sent only when the request arrived over HTTPS (direct scheme or
+# X-Forwarded-Proto from the reverse proxy), so plain-HTTP lab setups are not
+# pinned; the header only ever reaches clients already speaking TLS.
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "font-src 'self' data:; connect-src 'self'; object-src 'none'; "
+        "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    ),
+}
+_HSTS_VALUE = "max-age=63072000; includeSubDomains"
+
+
+class _SecurityHeadersMiddleware:
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        forwarded_proto = ""
+        for name, value in scope.get("headers") or []:
+            if name == b"x-forwarded-proto":
+                forwarded_proto = value.decode("latin-1").split(",")[0].strip().lower()
+                break
+        secure = scope.get("scheme") == "https" or forwarded_proto == "https"
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                for key, value in _SECURITY_HEADERS.items():
+                    headers.setdefault(key, value)
+                if secure:
+                    headers.setdefault("Strict-Transport-Security", _HSTS_VALUE)
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
@@ -145,6 +199,8 @@ def create_app() -> FastAPI:
         redoc_url=None,
         lifespan=lifespan,
     )
+
+    app.add_middleware(_SecurityHeadersMiddleware)
 
     if settings.cors_origin_list:
         app.add_middleware(
