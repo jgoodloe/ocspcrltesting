@@ -355,11 +355,11 @@ class CertificatePathValidator:
             
             # Map signature algorithm OIDs to hash algorithms
             hash_algorithms = {
-                x509.SignatureAlgorithmOID.RSA_WITH_SHA1: hashes.SHA1(),
+                x509.SignatureAlgorithmOID.RSA_WITH_SHA1: hashes.SHA1(),  # nosec B303
                 x509.SignatureAlgorithmOID.RSA_WITH_SHA256: hashes.SHA256(),
                 x509.SignatureAlgorithmOID.RSA_WITH_SHA384: hashes.SHA384(),
                 x509.SignatureAlgorithmOID.RSA_WITH_SHA512: hashes.SHA512(),
-                x509.SignatureAlgorithmOID.ECDSA_WITH_SHA1: hashes.SHA1(),
+                x509.SignatureAlgorithmOID.ECDSA_WITH_SHA1: hashes.SHA1(),  # nosec B303
                 x509.SignatureAlgorithmOID.ECDSA_WITH_SHA256: hashes.SHA256(),
                 x509.SignatureAlgorithmOID.ECDSA_WITH_SHA384: hashes.SHA384(),
                 x509.SignatureAlgorithmOID.ECDSA_WITH_SHA512: hashes.SHA512(),
