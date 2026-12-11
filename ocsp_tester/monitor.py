@@ -3345,9 +3345,10 @@ ggEPADCCAQoCggEBAL{str(uuid4().hex)[:20]}...
                 self.log(f"[DELEGATED] EKU output: {eku_output}\n")
                 
                 # Check for id-kp-OCSPSigning (1.3.6.1.5.5.7.3.9)
-                if ("1.3.6.1.5.5.7.3.9" in eku_output or 
-                    "OCSPSigning" in eku_output or 
-                    "TLS Web Server Authentication, OCSP Signing" in eku_output):
+                # OpenSSL 3.x prints the long name "OCSP Signing" (with a
+                # space); normalize spacing so 1.x "OCSPSigning" matches too.
+                if ("1.3.6.1.5.5.7.3.9" in eku_output or
+                        "ocspsigning" in eku_output.replace(" ", "").lower()):
                     validation_results["has_ocsp_signing_eku"] = True
                     self.log("[DELEGATED] [OK] Responder has id-kp-OCSPSigning EKU extension\n")
                 else:
@@ -6169,19 +6170,13 @@ INVALID_ISSUER_CERTIFICATE_DATA
                 self.log("[SIGNATURE-VERIFY] [OK] OCSP response signature verification passed\n")
                 return True
             
-            # Step 3: Fallback verification using certificate chain validation
-            chain_valid = self._verify_ocsp_chain_validation(cert_path, issuer_path, ocsp_url)
-            if chain_valid:
-                self.log("[SIGNATURE-VERIFY] [OK] OCSP chain validation verification passed\n")
-                return True
-            
-            # Step 4: Final fallback - verify using response parsing
-            response_parsing_valid = self._verify_ocsp_response_parsing(cert_path, issuer_path, ocsp_url)
-            if response_parsing_valid:
-                self.log("[SIGNATURE-VERIFY] [OK] OCSP response parsing verification passed\n")
-                return True
-            
-            self.log("[SIGNATURE-VERIFY] ❌ All signature verification methods failed\n")
+            # The chain/parsing checks below are STRUCTURAL diagnostics only.
+            # They must never upgrade a response that failed cryptographic
+            # verification to "signature valid" — a response signed by an
+            # unauthorized key parses just as nicely as a genuine one.
+            self._verify_ocsp_chain_validation(cert_path, issuer_path, ocsp_url)
+            self._verify_ocsp_response_parsing(cert_path, issuer_path, ocsp_url)
+            self.log("[SIGNATURE-VERIFY] ❌ Signature could not be cryptographically verified\n")
             return False
             
         except Exception as e:
@@ -6220,9 +6215,13 @@ INVALID_ISSUER_CERTIFICATE_DATA
                 "Responses:"
             ]
             
+            # OpenSSL 3.x prints "Responder Id:" where 1.x printed
+            # "Responder ID:" — match fields case-insensitively so the
+            # structure check works on both.
+            response_text_lower = response_text.lower()
             missing_fields = []
             for field in required_fields:
-                if field not in response_text:
+                if field.lower() not in response_text_lower:
                     missing_fields.append(field)
             
             if missing_fields:
@@ -6241,36 +6240,26 @@ INVALID_ISSUER_CERTIFICATE_DATA
         try:
             self.log("[SIGNATURE-VERIFY] Verifying OCSP response signature explicitly...\n")
             
-            # Run OCSP request with explicit signature verification
+            # Run OCSP request with REAL signature verification against the
+            # issuer as trust anchor. Only OpenSSL's own cryptographic verdict
+            # counts: the previous check accepted the mere PRESENCE of
+            # "Signature Algorithm:" in the output, which every well-formed
+            # response has — including ones signed by unauthorized keys.
             cmd = [
                 "openssl", "ocsp",
                 "-issuer", issuer_path,
                 "-cert", cert_path,
                 "-url", ocsp_url,
-                "-resp_text",
-                "-verify_other", issuer_path  # Use issuer as trust anchor
+                "-CAfile", issuer_path,
             ]
             
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-            
-            # Check for successful verification indicators
-            verification_indicators = [
-                "Response verify OK",
-                "verify OK",
-                "Signature Algorithm:",
-                "Signature Value:"
-            ]
-            
-            found_indicators = []
-            for indicator in verification_indicators:
-                if indicator in result.stdout or indicator in result.stderr:
-                    found_indicators.append(indicator)
-            
-            if found_indicators:
-                self.log(f"[SIGNATURE-VERIFY] [OK] Found verification indicators: {found_indicators}\n")
+            combined = (result.stdout or "") + (result.stderr or "")
+            if "response verify ok" in combined.lower():
+                self.log("[SIGNATURE-VERIFY] [OK] OpenSSL: Response verify OK\n")
                 return True
             
-            self.log("[SIGNATURE-VERIFY] No explicit verification indicators found\n")
+            self.log(f"[SIGNATURE-VERIFY] OpenSSL did not verify the response: {result.stderr.strip()[:300]}\n")
             return False
             
         except Exception as e:
@@ -6334,7 +6323,7 @@ INVALID_ISSUER_CERTIFICATE_DATA
             
             # Parse and validate response components
             validation_checks = {
-                "has_responder_id": "Responder ID:" in response_text,
+                "has_responder_id": "responder id:" in response_text.lower(),
                 "has_produced_at": "Produced At:" in response_text,
                 "has_certificate_status": any(status in response_text.lower() for status in ["good", "revoked", "unknown"]),
                 "has_signature_info": "Signature Algorithm:" in response_text,
