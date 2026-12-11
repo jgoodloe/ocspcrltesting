@@ -5,6 +5,23 @@ to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **OCSP signature verification made cryptographically sound** — found by
+  the new signed-responder tests (#4). The manual verification chain
+  accepted any well-formed response (presence of "Signature Algorithm:"
+  counted as valid, and a 4-of-5 structural parse could also "pass" it),
+  while its structure gate failed everything on OpenSSL 3 ("Responder Id"
+  vs 1.x "Responder ID") and delegated-EKU detection missed OpenSSL 3's
+  "OCSP Signing" spelling. Verification now requires OpenSSL's real
+  "Response verify OK" against the issuer trust anchor; structural checks
+  are diagnostics only.
+- **Signed mock OCSP responder in the test suite** (#4): a local responder
+  serving properly signed responses (CA-signed and delegated signers,
+  nonce echo, revoked status, stale windows) turns the signature, nonce,
+  delegated-EKU and freshness paths into positive assertions — 7 new tests.
+- **Weekly self-heal now covers HIGH CVEs too**: the scheduled image scan
+  rebuilds (or raises its issue) for fixable CRITICAL *and* HIGH findings,
+  matching the release gate's bar — so a HIGH can no longer sit in `latest`
+  all week and ambush the next release at tag time.
 - **Security headers everywhere** (#33): every response now carries a strict
   Content-Security-Policy, `X-Content-Type-Options: nosniff`,
   `X-Frame-Options: DENY`/`frame-ancestors 'none'`, `Referrer-Policy` and
