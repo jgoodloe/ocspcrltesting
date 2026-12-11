@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. This project adheres
 to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v1.5.0
 
 - **PostgreSQL support is now proven in CI** (#5): every build runs the
   full backend suite against a real PostgreSQL service (per-test isolated
