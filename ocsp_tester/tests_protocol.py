@@ -185,7 +185,7 @@ def run_protocol_tests(
                 "4. RFC 6960 compliance for hash algorithm support"
             ]
         
-            info = send_ocsp_request(ocsp_url, OCSPRequestSpec(leaf, issuer, include_nonce=False, hash_algo=hashes.SHA1()), method="POST")
+            info = send_ocsp_request(ocsp_url, OCSPRequestSpec(leaf, issuer, include_nonce=False, hash_algo=hashes.SHA1()), method="POST")  # nosec B303
         
             # Detailed analysis
             analysis = {

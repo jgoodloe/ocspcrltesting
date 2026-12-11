@@ -81,9 +81,31 @@ jobs:
           npm ci
           npm run build
 
+  sast:
+    name: Bandit SAST (our Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Bandit
+        run: pip install bandit
+      # BLOCKING at medium+ severity/confidence over our Python. B108
+      # (hardcoded /tmp) is skipped project-wide in .bandit (safe uuid4 temp-file
+      # idiom); the three SHA-1 B303 sites are annotated inline. Because the
+      # release path (image -> release-gate -> ...) needs this job, it gates
+      # releases as well as PRs. CodeQL (codeql.yml) remains the dataflow SAST;
+      # Bandit is a fast complementary check. Semgrep is intentionally omitted
+      # (CodeQL already covers that ground).
+      - name: Bandit (blocking)
+        run: bandit -r backend ocsp_tester cli.py --severity-level medium --confidence-level medium --ini .bandit
+
   image:
     name: Prebuild container image (GHCR)
-    needs: test
+    needs: [test, sast]
     # Publish from pushes to main, version tags, and feature branches (plus
     # manual dispatch) — never from PRs (a fork PR's GITHUB_TOKEN cannot write
     # packages, and we do not want to publish images built from untrusted PR

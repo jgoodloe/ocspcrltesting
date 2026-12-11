@@ -1,0 +1,7 @@
+[bandit]
+# B108 (hardcoded_tmp_directory): the tester writes short-lived OpenSSL scratch
+# files to os.getenv("TEMP", "/tmp") with a uuid4().hex filename, so the path is
+# unpredictable (not a fixed, race-able temp path). Skipped project-wide rather
+# than annotating ~27 identical call sites. See docs/security/accepted-findings.md
+# (SEC-ACCEPT-001). A stricter future option is tempfile.mkstemp.
+skips = B108
