@@ -2,7 +2,7 @@
 # Floors held at the patched releases (cryptography CVE-2024-26130 /
 # CVE-2024-6119; requests CVE-2024-35195 / CVE-2024-47081).
 # Floor at 50.0.2: CVE-2026-69247 is fixed in 50.0.0.
-cryptography>=50.0.2,<51.0.0
+cryptography>=51.0.1,<52.0.0
 requests>=2.34.2,<3.0.0
 asn1crypto>=1.5.1,<2.0.0
 
