@@ -51,5 +51,5 @@ psycopg2-binary>=2.9.13,<3.0.0
 # algorithm-confusion CVE-2024-37568 (OIDC ID-token forgery when SSO is on).
 authlib>=1.8.0,<2.0.0
 httpx>=0.28.1,<1.0.0
-passlib[argon2]>=1.7.4,<2.0.0
+passlib[argon2]>=1.9.6,<2.0.0
 itsdangerous>=2.2.0,<3.0.0
