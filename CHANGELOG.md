@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. This project adheres
 to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Dependency floors**: uvicorn >=0.54.0 and pydantic >=2.14.1 (supersedes
+  Dependabot #189/#190/#203). The starlette >=1.10 and SQLAlchemy 2.1.x floor
+  bumps (#228/#204/#230) cannot land while Python 3.10 is supported — both
+  require Python >=3.11 — so those floors stay, documented in
+  backend/requirements.txt; 3.11+ environments already resolve the newer
+  releases within the existing ranges.
+
 ## v1.3.2
 
 - **GitHub Actions majors landed** after verification: setup-python 7 and
