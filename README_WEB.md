@@ -64,7 +64,7 @@ resume from any sequence number.
 
 ## Local development
 
-Backend (Python 3.10+, OpenSSL on PATH):
+Backend (Python 3.11+, OpenSSL on PATH):
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate

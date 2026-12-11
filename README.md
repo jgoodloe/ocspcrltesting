@@ -58,7 +58,7 @@ docker pull ghcr.io/jgoodloe/ocspcrltesting:1.2
 gh attestation verify oci://ghcr.io/jgoodloe/ocspcrltesting:1.2 --owner jgoodloe
 ```
 
-Requirements: Docker (recommended) or Python 3.10+ and Node for a source
+Requirements: Docker (recommended) or Python 3.11+ and Node for a source
 build; the test engine shells out to the `openssl` CLI. SQLite works out of
 the box; PostgreSQL is recommended for multi-user deployments.
 
