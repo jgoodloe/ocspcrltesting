@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. This project adheres
 to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v1.4.0
 
 - **Python 3.11 is now the minimum** for source installs (the Docker image,
   on 3.14, is unaffected). Dropping 3.10 lets the starlette (>=1.10.0,
