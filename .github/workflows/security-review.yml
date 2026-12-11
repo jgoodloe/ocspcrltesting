@@ -15,8 +15,8 @@
 #     not expose the secret to pull requests opened from forks. Those runs find
 #     no key and skip — the safe default, because this action is not hardened
 #     against prompt injection and should only run on trusted PRs.
-#   - `@main` is the only ref the action publishes; it can be pinned to a commit
-#     SHA later for stricter supply-chain hygiene.
+#   - The action is pinned to a commit SHA (this repo's zizmor policy requires
+#     hash-pinned actions); the trailing `# main` records the branch it tracks.
 name: Security Review (Claude)
 
 on:
@@ -52,7 +52,7 @@ jobs:
 
       - name: Claude security review
         if: steps.key.outputs.present == 'true'
-        uses: anthropics/claude-code-security-review@main
+        uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main
         with:
           comment-pr: true
           claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
