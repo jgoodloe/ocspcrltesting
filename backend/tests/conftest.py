@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 import stat
 import sys
 from datetime import datetime, timedelta, timezone
@@ -14,11 +15,48 @@ sys.path.insert(0, str(REPO_ROOT))
 FAKE_WORKER = REPO_ROOT / "backend" / "tests" / "fake_worker.py"
 
 
+def _test_database_url(tmp_path):
+    """SQLite in tmp_path by default; a per-test PostgreSQL database when
+    OCSPWEB_TEST_DATABASE_URL points at a server (issue #5), e.g.
+    ``postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/postgres``.
+    Each test gets its own freshly created database so tests stay isolated
+    exactly as they are with per-tmpdir SQLite files; it is dropped again on
+    teardown by the fixture below."""
+    base = os.environ.get("OCSPWEB_TEST_DATABASE_URL", "")
+    if not base:
+        return f"sqlite+aiosqlite:///{tmp_path / 'test.sqlite3'}", None
+    from urllib.parse import urlsplit, urlunsplit
+
+    name = f"ocspweb_test_{uuid.uuid4().hex[:16]}"
+    parts = urlsplit(base)
+    url = urlunsplit((parts.scheme, parts.netloc, "/" + name, "", ""))
+    return url, (base, name)
+
+
+def _pg_admin(base_url):
+    import psycopg2
+
+    parts = __import__("urllib.parse", fromlist=["urlsplit"]).urlsplit(base_url)
+    conn = psycopg2.connect(
+        host=parts.hostname or "127.0.0.1", port=parts.port or 5432,
+        user=parts.username or "postgres", password=parts.password or "",
+        dbname=(parts.path or "/postgres").lstrip("/") or "postgres",
+    )
+    conn.autocommit = True
+    return conn
+
+
 @pytest.fixture()
 def app_client(tmp_path, monkeypatch):
     """A TestClient wired to a temp data dir, temp DB and a fake fast worker."""
+    db_url, pg = _test_database_url(tmp_path)
+    if pg is not None:
+        admin = _pg_admin(pg[0])
+        with admin.cursor() as cur:
+            cur.execute(f'CREATE DATABASE "{pg[1]}"')
+        admin.close()
     monkeypatch.setenv("OCSPWEB_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("OCSPWEB_DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'test.sqlite3'}")
+    monkeypatch.setenv("OCSPWEB_DATABASE_URL", db_url)
     monkeypatch.setenv("OCSPWEB_WORKER_PYTHON", str(FAKE_WORKER))
     monkeypatch.setenv("OCSPWEB_AUTH_PASSWORD", "")
     # These tests exercise the app in open (no-auth) mode on purpose.
@@ -45,6 +83,11 @@ def app_client(tmp_path, monkeypatch):
     jobs.reset_job_manager()
     db._engine = None
     db._session_factory = None
+    if pg is not None:
+        admin = _pg_admin(pg[0])
+        with admin.cursor() as cur:
+            cur.execute(f'DROP DATABASE IF EXISTS "{pg[1]}" WITH (FORCE)')
+        admin.close()
 
 
 def _make_cert_pair():
