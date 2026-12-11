@@ -17,7 +17,7 @@
 name: image-scan
 
 # Rebuild-on-patch loop: when the weekly scheduled scan finds FIXABLE
-# critical CVEs in `latest`, it dispatches a cache-skipping rebuild of the
+# critical/high CVEs in `latest`, it dispatches a cache-skipping rebuild of the
 # build pipeline (fresh=true) so pip and apt actually re-resolve patched
 # packages — a fully cached rebuild would reuse the vulnerable layers.
 # The rebuild dispatches this workflow back when it finishes (a
@@ -69,26 +69,29 @@ jobs:
             --ignorefile /out/.trivyignore.yaml \
             ghcr.io/${{ github.repository }}:latest
 
-      - name: Rebuild when critical fixes are available
+      # CRITICAL,HIGH matches the release gate, so a HIGH that would pause
+      # the next release gets rebuilt away (or surfaced in the issue) weekly
+      # instead of ambushing the gate at tag time.
+      - name: Rebuild when critical/high fixes are available
         run: |
           set -euo pipefail
           docker run --rm -v "$PWD:/out" aquasec/trivy:latest image \
-            --severity CRITICAL --ignore-unfixed \
+            --severity CRITICAL,HIGH --ignore-unfixed \
             --ignorefile /out/.trivyignore.yaml \
             --format json --output /out/crit.json \
             "ghcr.io/$GH_REPO:latest"
           count=$(jq '[.Results[]?.Vulnerabilities[]?] | length' crit.json)
-          echo "fixable CRITICAL findings in latest: $count"
+          echo "fixable CRITICAL/HIGH findings in latest: $count"
           gh label create cve-rebuild --description "Image rebuilds triggered by patched CVEs" --color B60205 --force
           existing=$(gh issue list --label cve-rebuild --state open --json number --jq '.[0].number // empty')
           if [ "$count" -eq 0 ]; then
             if [ -n "$existing" ]; then
-              gh issue close "$existing" --comment "The published image no longer contains fixable critical CVEs."
+              gh issue close "$existing" --comment "The published image no longer contains fixable critical/high CVEs."
             fi
             exit 0
           fi
           {
-            echo "Trivy found **$count fixable CRITICAL** vulnerabilities in \`ghcr.io/$GH_REPO:latest\`:"
+            echo "Trivy found **$count fixable CRITICAL/HIGH** vulnerabilities in \`ghcr.io/$GH_REPO:latest\`:"
             echo
             echo '| CVE | package | installed | fixed in | where |'
             echo '|---|---|---|---|---|'
@@ -105,7 +108,7 @@ jobs:
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body-file body.md
           else
-            gh issue create --title "Fixable critical CVEs in the published image" --body-file body.md --label cve-rebuild
+            gh issue create --title "Fixable critical/high CVEs in the published image" --body-file body.md --label cve-rebuild
           fi
 
       - name: Upload results to code scanning
