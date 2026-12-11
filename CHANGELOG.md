@@ -5,6 +5,10 @@ to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **Python 3.11 is now the minimum** for source installs (the Docker image,
+  on 3.14, is unaffected). Dropping 3.10 lets the starlette (>=1.10.0,
+  advisory-fixed line) and SQLAlchemy (>=2.1.8) floors land — both require
+  Python >=3.11. CI now tests 3.11/3.12/3.14.
 - **Dependency floors**: uvicorn >=0.54.0 and pydantic >=2.14.1 (supersedes
   Dependabot #189/#190/#203). The starlette >=1.10 and SQLAlchemy 2.1.x floor
   bumps (#228/#204/#230) cannot land while Python 3.10 is supported — both

@@ -40,9 +40,11 @@ jobs:
       fail-fast: false
       matrix:
         # 3.14 matches the Docker image's base (python:3.14-slim, #51) so the
-        # runtime the image ships is actually exercised by tests; 3.10 holds
-        # the documented floor for source installs.
-        python: ["3.10", "3.12", "3.14"]
+        # runtime the image ships is actually exercised by tests; 3.11 holds
+        # the documented floor for source installs (3.10 support was dropped
+        # so the starlette/SQLAlchemy floors could rise past their advisories:
+        # both require Python >= 3.11).
+        python: ["3.11", "3.12", "3.14"]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
