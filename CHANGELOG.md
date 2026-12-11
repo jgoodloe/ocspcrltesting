@@ -5,6 +5,11 @@ to [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- **PostgreSQL support is now proven in CI** (#5): every build runs the
+  full backend suite against a real PostgreSQL service (per-test isolated
+  databases via `OCSPWEB_TEST_DATABASE_URL`), alongside the SQLite matrix.
+  The compose stack already ships Postgres as the default engine; all 127
+  tests pass against it unchanged.
 - **OCSP signature verification made cryptographically sound** — found by
   the new signed-responder tests (#4). The manual verification chain
   accepted any well-formed response (presence of "Signature Algorithm:"
