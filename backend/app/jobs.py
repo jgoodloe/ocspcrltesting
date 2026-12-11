@@ -228,7 +228,15 @@ class JobManager:
             terminal_from_worker = "failed"
             worker_error = "internal supervisor error"
         finally:
+            # Let the stderr drain finish (its reader hits EOF once the worker
+            # is gone) before any terminal event is written: cancel() alone
+            # only *requests* cancellation, and a still-running drain could
+            # append a trailing log AFTER the final run_status event.
             stderr_task.cancel()
+            try:
+                await asyncio.wait_for(stderr_task, timeout=5)
+            except (asyncio.CancelledError, asyncio.TimeoutError, Exception):
+                pass
             self._processes.pop(run_id, None)
 
         if terminal_from_worker is None:
