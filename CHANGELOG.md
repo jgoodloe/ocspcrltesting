@@ -3,7 +3,7 @@
 All notable changes to this project are documented here. This project adheres
 to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## v1.5.1
 
 - **API docs gated behind sign-in**: `/api/docs` and `/api/openapi.json`
   now require authentication like the API they describe (sec-context
