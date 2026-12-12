@@ -391,3 +391,23 @@ def test_audit_log_records_events(auth_env):
     events = {e["event"] for e in entries}
     assert "login.success" in events
     assert "workspace.create" in events
+
+
+def test_api_docs_require_auth(auth_env):
+    """The OpenAPI schema and Swagger UI advertise every endpoint shape, so
+    they must be gated exactly like the API they describe."""
+    client = auth_env
+    assert client.get("/api/docs").status_code == 401
+    assert client.get("/api/openapi.json").status_code == 401
+
+    _login(client, "admin", "admin-pw!")
+    docs = client.get("/api/docs")
+    assert docs.status_code == 200
+    assert "swagger" in docs.text.lower()
+    # The docs page carries its own CSP (Swagger UI needs its CDN) — still
+    # locked down otherwise.
+    csp = docs.headers.get("content-security-policy", "")
+    assert "cdn.jsdelivr.net" in csp and "frame-ancestors 'none'" in csp
+    schema = client.get("/api/openapi.json")
+    assert schema.status_code == 200
+    assert schema.json()["info"]["title"]

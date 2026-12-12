@@ -16,7 +16,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator, Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -194,8 +194,11 @@ def create_app() -> FastAPI:
         title="OCSP Testing Web",
         version=__version__,
         root_path=settings.base_path,
-        docs_url="/api/docs",
-        openapi_url="/api/openapi.json",
+        # Docs are served by the auth-gated routes below, not FastAPI's
+        # built-ins: the OpenAPI schema advertises every endpoint shape, so
+        # it should require a sign-in like the API it describes.
+        docs_url=None,
+        openapi_url=None,
         redoc_url=None,
         lifespan=lifespan,
     )
@@ -230,6 +233,39 @@ def create_app() -> FastAPI:
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
     app.include_router(build_api_router())
+
+    # --- API docs (auth-gated) ------------------------------------------
+    from fastapi.openapi.docs import get_swagger_ui_html
+
+    from .authz import Principal, current_principal
+
+    @app.get("/api/openapi.json", include_in_schema=False)
+    async def openapi_schema(
+        principal: Principal = Depends(current_principal),
+    ) -> JSONResponse:
+        return JSONResponse(app.openapi())
+
+    @app.get("/api/docs", include_in_schema=False)
+    async def api_docs(
+        request: Request, principal: Principal = Depends(current_principal)
+    ):
+        root = request.scope.get("root_path", "") or ""
+        response = get_swagger_ui_html(
+            openapi_url=f"{root}/api/openapi.json",
+            title="OCSP CRL Testing — API docs",
+        )
+        # Swagger UI loads its bundle from cdn.jsdelivr.net, which the strict
+        # default CSP blocks. Set a page-specific policy here; the security
+        # middleware uses setdefault, so this one wins for this route only.
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
+            "style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
+            "img-src 'self' data: https://fastapi.tiangolo.com; "
+            "connect-src 'self'; object-src 'none'; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        )
+        return response
 
     # --- SPA (built frontend) -------------------------------------------
     dist = settings.frontend_dist

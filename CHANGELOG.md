@@ -3,6 +3,13 @@
 All notable changes to this project are documented here. This project adheres
 to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **API docs gated behind sign-in**: `/api/docs` and `/api/openapi.json`
+  now require authentication like the API they describe (sec-context
+  audit follow-up); the Swagger page carries its own scoped CSP for its
+  CDN assets.
+
 ## v1.5.0
 
 - **PostgreSQL support is now proven in CI** (#5): every build runs the
