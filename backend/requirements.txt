@@ -16,7 +16,7 @@ setuptools>=78.1.1
 # declared here so every build resolves at least the trust-store release that
 # fixes GHSA-6q48-6c7w-9gw2 — the advisory the image CVE scans flagged in
 # 2026.6.17 — instead of whatever a cached layer last resolved.
-certifi>=2026.10.18
+certifi>=2026.11.20
 
 # Web framework. The starlette floor sits at its latest advisory-fixed
 # release (2025-26 batch incl. CVE-2024-47874/CVE-2025-54121); pip resolves a
