@@ -60,3 +60,25 @@ def test_stream_event_timestamps_are_utc_aware(app_client, cert_fixtures):
                     break
             if line.startswith("event: end"):
                 raise AssertionError("no run_status event with created_at seen")
+
+
+def test_export_timestamps_are_utc_aware(app_client, cert_fixtures):
+    run_id = _create_run(app_client, cert_fixtures).json()["id"]
+    import time
+
+    for _ in range(100):
+        if app_client.get(f"/api/test-runs/{run_id}").json()["status"] in (
+            "completed", "failed", "cancelled", "timed_out",
+        ):
+            break
+        time.sleep(0.1)
+
+    export = app_client.get(f"/api/test-runs/{run_id}/export/json").json()
+    run = export["run"]
+    assert _is_aware_utc(run["created_at"])
+    for result in export["results"]:
+        if result.get("started_at"):
+            assert _is_aware_utc(result["started_at"])
+    for log in export.get("logs", []):
+        if log.get("ts"):
+            assert _is_aware_utc(log["ts"])

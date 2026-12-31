@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LogLine } from '../lib/api';
 import { parseServerDate } from '../lib/format';
 
-function formatLogTs(ts: string): string {
+function formatLogTs(ts: string | null | undefined): string {
+  // Live-streamed log events carry no ts (only replayed REST rows do).
+  if (!ts) return '';
   const d = parseServerDate(ts);
   if (Number.isNaN(d.getTime())) return ts;
   return d.toLocaleTimeString(undefined, { hour12: false });
