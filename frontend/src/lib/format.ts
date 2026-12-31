@@ -7,7 +7,8 @@
  * "2026-12-31T22:44:49"). JavaScript parses those as LOCAL time, which showed
  * runs hours in the future — so treat any zone-less timestamp as UTC.
  */
-export function parseServerDate(iso: string): Date {
+export function parseServerDate(iso: string | null | undefined): Date {
+  if (!iso) return new Date(NaN);
   let v = iso.trim();
   // "YYYY-MM-DD HH:MM:SS[.ffffff]" (python str()) -> ISO 'T' form
   if (/^\d{4}-\d{2}-\d{2} \d{2}:/.test(v)) v = v.replace(' ', 'T');

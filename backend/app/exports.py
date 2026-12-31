@@ -5,9 +5,19 @@ from __future__ import annotations
 import csv
 import io
 import json
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 from .orm import Result, Run, RunEvent, utc_json_default
+
+def _iso(dt: "datetime | None") -> "str | None":
+    """Aware UTC ISO-8601 for exports; stored values are naive UTC."""
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.isoformat()
+
 
 CSV_COLUMNS = [
     "id",
@@ -29,9 +39,9 @@ def build_json_export(run: Run, results: List[Result], events: List[RunEvent]) -
             "name": run.name,
             "ocsp_url": run.ocsp_url,
             "status": run.status,
-            "created_at": run.created_at.isoformat() if run.created_at else None,
-            "started_at": run.started_at.isoformat() if run.started_at else None,
-            "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+            "created_at": _iso(run.created_at),
+            "started_at": _iso(run.started_at),
+            "finished_at": _iso(run.finished_at),
             "totals": run.totals,
             "latency": json.loads(run.latency_json) if run.latency_json else None,
             "error": run.error,
@@ -45,14 +55,14 @@ def build_json_export(run: Run, results: List[Result], events: List[RunEvent]) -
                 "status": r.status,
                 "message": r.message,
                 "details": r.details,
-                "started_at": r.started_at.isoformat() if r.started_at else None,
-                "ended_at": r.ended_at.isoformat() if r.ended_at else None,
+                "started_at": _iso(r.started_at),
+                "ended_at": _iso(r.ended_at),
                 "duration_ms": r.duration_ms,
             }
             for r in results
         ],
         "logs": [
-            {"seq": e.seq, "ts": e.ts.isoformat() if e.ts else None, **e.payload}
+            {"seq": e.seq, "ts": _iso(e.ts), **e.payload}
             for e in events
             if e.type == "log"
         ],
@@ -72,8 +82,8 @@ def build_csv_export(results: List[Result]) -> str:
                 "status": r.status,
                 "message": r.message,
                 "duration_ms": r.duration_ms,
-                "started_at": r.started_at.isoformat() if r.started_at else "",
-                "ended_at": r.ended_at.isoformat() if r.ended_at else "",
+                "started_at": _iso(r.started_at) or "",
+                "ended_at": _iso(r.ended_at) or "",
                 "details": json.dumps(r.details, default=utc_json_default),
             }
         )
