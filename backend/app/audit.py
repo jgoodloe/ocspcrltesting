@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .orm import AuditLog, User
+from .orm import AuditLog, User, utc_json_default
 
 logger = logging.getLogger("ocspweb.audit")
 
@@ -33,7 +33,7 @@ async def record(
             actor=actor or (user.email or user.display_name or user.subject if user else None),
             workspace_id=workspace_id,
             target=target,
-            detail_json=json.dumps(detail or {}, default=str),
+            detail_json=json.dumps(detail or {}, default=utc_json_default),
         )
         session.add(row)
         if commit:

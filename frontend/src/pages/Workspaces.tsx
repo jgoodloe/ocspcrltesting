@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { formatDateTime } from '../lib/format';
 import {
   ApiError,
   addMember,
@@ -441,7 +442,7 @@ function AuditPanel() {
             )}
             {entries.map((a) => (
               <tr key={a.id}>
-                <td className="muted nowrap">{new Date(a.ts).toLocaleString()}</td>
+                <td className="muted nowrap">{formatDateTime(a.ts)}</td>
                 <td>{a.actor ?? '—'}</td>
                 <td className="mono">{a.event}</td>
                 <td className="muted truncate">{a.target ?? ''}</td>

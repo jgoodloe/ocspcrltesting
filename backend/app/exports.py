@@ -7,7 +7,7 @@ import io
 import json
 from typing import Any, Dict, List
 
-from .orm import Result, Run, RunEvent
+from .orm import Result, Run, RunEvent, utc_json_default
 
 CSV_COLUMNS = [
     "id",
@@ -74,7 +74,7 @@ def build_csv_export(results: List[Result]) -> str:
                 "duration_ms": r.duration_ms,
                 "started_at": r.started_at.isoformat() if r.started_at else "",
                 "ended_at": r.ended_at.isoformat() if r.ended_at else "",
-                "details": json.dumps(r.details, default=str),
+                "details": json.dumps(r.details, default=utc_json_default),
             }
         )
     return buffer.getvalue()

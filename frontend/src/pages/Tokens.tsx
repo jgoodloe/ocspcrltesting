@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { formatDateTime } from '../lib/format';
 import {
   ApiError,
   createToken,
@@ -175,7 +176,7 @@ export function Tokens() {
                   <td>{t.role_ceiling}</td>
                   <td className="muted nowrap">
                     {t.last_used_at
-                      ? new Date(t.last_used_at).toLocaleString()
+                      ? formatDateTime(t.last_used_at)
                       : 'never'}
                   </td>
                   <td className="nowrap">

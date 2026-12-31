@@ -1,8 +1,25 @@
 /** Small display helpers shared across pages. */
 
+/**
+ * Parse a server timestamp. The API stores and emits UTC; current versions
+ * attach the +00:00 offset, but older rows, replayed stream events and
+ * exports can still carry zone-less strings ("2026-12-31 22:44:49" or
+ * "2026-12-31T22:44:49"). JavaScript parses those as LOCAL time, which showed
+ * runs hours in the future — so treat any zone-less timestamp as UTC.
+ */
+export function parseServerDate(iso: string): Date {
+  let v = iso.trim();
+  // "YYYY-MM-DD HH:MM:SS[.ffffff]" (python str()) -> ISO 'T' form
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:/.test(v)) v = v.replace(' ', 'T');
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(v);
+  const hasTime = /T\d{2}:/.test(v);
+  if (hasTime && !hasZone) v += 'Z';
+  return new Date(v);
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const d = new Date(iso);
+  const d = parseServerDate(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString(undefined, {
     year: 'numeric',
@@ -16,7 +33,7 @@ export function formatDateTime(iso: string | null | undefined): string {
 
 export function formatRelative(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const t = new Date(iso).getTime();
+  const t = parseServerDate(iso).getTime();
   if (Number.isNaN(t)) return iso;
   const diffMs = Date.now() - t;
   const abs = Math.abs(diffMs);

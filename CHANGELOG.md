@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. This project adheres
 to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Run times no longer display hours off** (reported from a live
+  deployment): timestamps are stored as naive UTC, and the API emitted them
+  without an offset, so browsers parsed them as local time ("5h from now").
+  Every timestamp the API emits — REST responses, live-stream events,
+  exports, audit detail — now carries the UTC offset, and the frontend
+  additionally treats any zone-less timestamp (old rows, replayed events)
+  as UTC. The dashboard also shows "—" instead of "null ms" when the
+  latest completed run has no latency samples.
+
 ## v1.5.1
 
 - **API docs gated behind sign-in**: `/api/docs` and `/api/openapi.json`

@@ -24,7 +24,7 @@ from typing import Any, Dict, Optional, Set
 from sqlalchemy import func, select, update
 
 from .db import session_factory
-from .orm import Result, Run, RunEvent, utcnow
+from .orm import Result, Run, RunEvent, utcnow, utc_json_default
 from .settings import Settings, get_settings
 from .storage import RunWorkspace
 
@@ -310,7 +310,7 @@ class JobManager:
                     run_id=run_id,
                     seq=run.last_seq,
                     type=etype,
-                    payload_json=json.dumps(payload, default=str),
+                    payload_json=json.dumps(payload, default=utc_json_default),
                 )
             )
             await session.commit()
@@ -337,7 +337,7 @@ class JobManager:
                     name=result.get("name", ""),
                     status=result.get("status", "ERROR"),
                     message=result.get("message", ""),
-                    details_json=json.dumps(result.get("details", {}), default=str),
+                    details_json=json.dumps(result.get("details", {}), default=utc_json_default),
                     started_at=_parse_dt(result.get("started_at")),
                     ended_at=_parse_dt(result.get("ended_at")),
                     duration_ms=result.get("duration_ms"),

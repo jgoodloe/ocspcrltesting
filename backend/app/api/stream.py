@@ -21,7 +21,7 @@ from ..authz import Principal, authorize_run_view, current_principal, principal_
 from .runs import RunID
 from ..db import get_session, session_factory
 from ..jobs import TERMINAL_STATUSES, get_job_manager
-from ..orm import Run, RunEvent
+from ..orm import Run, RunEvent, utc_json_default
 
 logger = logging.getLogger("ocspweb.api.stream")
 
@@ -95,7 +95,7 @@ async def stream_ws(websocket: WebSocket, run_id: RunID, after_seq: int = Query(
     await websocket.accept()
     try:
         async for event in _event_stream(run_id, after_seq):
-            await websocket.send_text(json.dumps(event, default=str))
+            await websocket.send_text(json.dumps(event, default=utc_json_default))
         await websocket.close(code=1000)
     except WebSocketDisconnect:
         pass
@@ -128,7 +128,7 @@ async def stream_sse(
             async for event in _event_stream(run_id, after_seq):
                 if await request.is_disconnected():
                     return
-                yield f"id: {event['seq']}\ndata: {json.dumps(event, default=str)}\n\n"
+                yield f"id: {event['seq']}\ndata: {json.dumps(event, default=utc_json_default)}\n\n"
             yield "event: end\ndata: {}\n\n"
         except asyncio.CancelledError:
             return
