@@ -7,7 +7,7 @@ schema can move from SQLite to PostgreSQL without changes.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timezone
 from typing import Any, Dict, Optional
 
 from sqlalchemy import (
@@ -25,6 +25,17 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def utc_json_default(obj):
+    """json.dumps default= for payloads that may carry datetimes: emit naive
+    (stored-UTC) values as ISO-8601 with the +00:00 offset so browsers never
+    parse them as local time. Anything else falls back to str()."""
+    if isinstance(obj, datetime):
+        if obj.tzinfo is None:
+            obj = obj.replace(tzinfo=timezone.utc)
+        return obj.isoformat()
+    return str(obj)
 
 
 class Base(DeclarativeBase):

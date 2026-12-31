@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LogLine } from '../lib/api';
+import { parseServerDate } from '../lib/format';
 
 function formatLogTs(ts: string): string {
-  const d = new Date(ts);
+  const d = parseServerDate(ts);
   if (Number.isNaN(d.getTime())) return ts;
   return d.toLocaleTimeString(undefined, { hour12: false });
 }

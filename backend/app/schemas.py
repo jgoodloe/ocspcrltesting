@@ -2,7 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Annotated
+
+from pydantic import AfterValidator
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Timestamps are stored as naive UTC (see orm.utcnow); attach the UTC
+    offset at the API boundary so clients never misread them as local time.
+    Already-aware values pass through untouched."""
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+
+
+# Every datetime this API emits or accepts is UTC; the serialized form
+# always carries the +00:00 offset.
+UTCDateTime = Annotated[datetime, AfterValidator(_as_utc)]
 from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -126,9 +141,9 @@ class RunSummary(BaseModel):
     name: Optional[str] = None
     ocsp_url: str
     status: RunStatus
-    created_at: datetime
-    started_at: Optional[datetime] = None
-    finished_at: Optional[datetime] = None
+    created_at: UTCDateTime
+    started_at: Optional[UTCDateTime] = None
+    finished_at: Optional[UTCDateTime] = None
     totals: Dict[str, int] = Field(default_factory=dict)
     latency: Optional[LatencySummary] = None
     categories: List[str] = Field(default_factory=list)
@@ -152,8 +167,8 @@ class TestResultOut(BaseModel):
     status: ResultStatus
     message: str = ""
     details: Dict[str, Any] = Field(default_factory=dict)
-    started_at: Optional[datetime] = None
-    ended_at: Optional[datetime] = None
+    started_at: Optional[UTCDateTime] = None
+    ended_at: Optional[UTCDateTime] = None
     duration_ms: Optional[int] = None
 
 
@@ -164,7 +179,7 @@ class ResultList(BaseModel):
 
 class LogLine(BaseModel):
     seq: int
-    ts: datetime
+    ts: UTCDateTime
     level: str = "INFO"
     message: str
 
@@ -178,8 +193,8 @@ class CertMetadata(BaseModel):
     subject: str
     issuer: str
     serial_number: str
-    not_before: datetime
-    not_after: datetime
+    not_before: UTCDateTime
+    not_after: UTCDateTime
     key_algorithm: str
     signature_algorithm: str
     signature_algorithm_oid: str
@@ -206,8 +221,8 @@ class ProfileOut(BaseModel):
     name: str
     description: Optional[str] = None
     config: Dict[str, Any]
-    created_at: datetime
-    updated_at: datetime
+    created_at: UTCDateTime
+    updated_at: UTCDateTime
 
 
 class ProfileList(BaseModel):
@@ -239,7 +254,7 @@ class GlobalTestSelection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tests: Optional[Dict[str, List[str]]] = None
-    updated_at: Optional[datetime] = None
+    updated_at: Optional[UTCDateTime] = None
 
 
 class CACertOut(BaseModel):
@@ -249,14 +264,14 @@ class CACertOut(BaseModel):
     issuer: str
     serial_number: str
     fingerprint_sha256: str
-    not_before: datetime
-    not_after: datetime
+    not_before: UTCDateTime
+    not_after: UTCDateTime
     is_ca: bool
     expired: bool
     self_signed: bool
     source: str
     source_url: Optional[str] = None
-    created_at: datetime
+    created_at: UTCDateTime
 
 
 class CertExtensions(BaseModel):
@@ -350,8 +365,8 @@ class UserOut(BaseModel):
     display_name: Optional[str] = None
     is_global_admin: bool = False
     is_active: bool = True
-    created_at: Optional[datetime] = None
-    last_login_at: Optional[datetime] = None
+    created_at: Optional[UTCDateTime] = None
+    last_login_at: Optional[UTCDateTime] = None
 
 
 class LoginIn(BaseModel):
@@ -381,7 +396,7 @@ class WorkspaceOut(BaseModel):
     oidc_group: Optional[str] = None  # member tier
     oidc_group_viewer: Optional[str] = None
     role: Optional[Role] = None  # the requesting user's role in this workspace
-    created_at: Optional[datetime] = None
+    created_at: Optional[UTCDateTime] = None
 
 
 class MeOut(BaseModel):
@@ -440,8 +455,8 @@ class TokenOut(BaseModel):
     name: str
     workspace_id: Optional[int] = None
     role_ceiling: Role
-    created_at: Optional[datetime] = None
-    last_used_at: Optional[datetime] = None
+    created_at: Optional[UTCDateTime] = None
+    last_used_at: Optional[UTCDateTime] = None
 
 
 class TokenList(BaseModel):
@@ -471,7 +486,7 @@ class LocalUserCreateIn(BaseModel):
 
 class AuditEntryOut(BaseModel):
     id: int
-    ts: datetime
+    ts: UTCDateTime
     actor: Optional[str] = None
     event: str
     workspace_id: Optional[int] = None
@@ -488,7 +503,7 @@ class HealthOut(BaseModel):
     status: str
     database: str
     openssl: Optional[str] = None
-    time: datetime
+    time: UTCDateTime
 
 
 class VersionOut(BaseModel):

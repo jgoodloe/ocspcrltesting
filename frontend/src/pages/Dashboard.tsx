@@ -110,7 +110,7 @@ export function Dashboard() {
         <StatCard
           label="Median latency"
           value={
-            stats.lastCompleted?.latency
+            stats.lastCompleted?.latency?.median_ms != null
               ? `${stats.lastCompleted.latency.median_ms} ms`
               : '—'
           }

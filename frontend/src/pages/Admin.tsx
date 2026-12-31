@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { formatDateTime } from '../lib/format';
 import {
   ApiError,
   createLocalUser,
@@ -214,7 +215,7 @@ function GlobalAuditPanel() {
             )}
             {entries.map((a) => (
               <tr key={a.id}>
-                <td className="muted nowrap">{new Date(a.ts).toLocaleString()}</td>
+                <td className="muted nowrap">{formatDateTime(a.ts)}</td>
                 <td>{a.actor ?? '—'}</td>
                 <td className="mono">{a.event}</td>
                 <td className="muted">{a.workspace_id ?? ''}</td>
